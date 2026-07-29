@@ -8,7 +8,7 @@ var swiftSettings: [SwiftSetting] = [
     .enableUpcomingFeature("ExistentialAny"),
     .enableUpcomingFeature("MemberImportVisibility"),
     .enableUpcomingFeature("InternalImportsByDefault"),
-    .interoperabilityMode(.Cxx, .when(traits: ["Zenzai", "ZenzaiCPU"]))
+    .interoperabilityMode(.Cxx, .when(traits: ["Zenzai"]))
 ]
 
 var dependencies: [Package.Dependency] = [
@@ -27,7 +27,7 @@ var efficientNGramDependencies: [Target.Dependency] = [
 #if (!os(Linux) || !canImport(Android)) && !os(Windows)
 // Android環境・Windows環境ではSwiftyMarisaが利用できないため、EfficientNGramは除外する。
 dependencies.append(.package(url: "https://github.com/ensan-hcl/SwiftyMarisa", from: "0.0.1"))
-efficientNGramDependencies.append(.product(name: "SwiftyMarisa", package: "SwiftyMarisa", condition: .when(traits: ["Zenzai", "ZenzaiCPU"])))
+efficientNGramDependencies.append(.product(name: "SwiftyMarisa", package: "SwiftyMarisa", condition: .when(traits: ["Zenzai"])))
 #endif
 
 
@@ -139,7 +139,7 @@ if checkObjcAvailability() {
 }
 #endif
 
-let zenzTraits: Set<String> = ["Zenzai", "ZenzaiCPU"]
+let zenzTraits: Set<String> = ["Zenzai"]
 var neuralDependencies: [Target.Dependency] = ["CZenzBackend"]
 #if os(macOS)
 let frameworkPlatforms: [Platform] = [.macOS, .iOS, .tvOS, .visionOS]
@@ -203,7 +203,6 @@ let package = Package(
     ],
     traits: [
         .trait(name: "Zenzai"),
-        .trait(name: "ZenzaiCPU"),
         .default(enabledTraits: [])
     ],
     dependencies: dependencies,
