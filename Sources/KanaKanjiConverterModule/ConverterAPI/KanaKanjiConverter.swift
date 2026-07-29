@@ -140,8 +140,12 @@ public final class KanaKanjiConverter {
     }
 
     /// リセットする関数
-    public func stopComposition() {
-        self.zenz?.endSession()
+    /// - Parameters:
+    ///   - resetZenzSession: `false`を指定した場合、zenzモデルのコンテキスト（KVキャッシュ）を破棄しません。互いに独立した変換を繰り返す用途では、`llama_context`の再確保コストを避けることができます。KVキャッシュは共通接頭辞の一致長に基づいて管理されるため、保持しても変換結果は変わりません。
+    public func stopComposition(resetZenzSession: Bool = true) {
+        if resetZenzSession {
+            self.zenz?.endSession()
+        }
         self.zenzaiPersonalization = nil
         self.sessions[self.activeSessionID] = .init()
     }
