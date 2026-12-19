@@ -192,6 +192,7 @@ extension Kana2Kanji {
         zenzaiMemoizationCache: ZenzaiMemoizationCache,
         inferenceLimit: Int,
         requestRichCandidates: Bool,
+        richCandidatesConfig: ConvertRequestOptions.ZenzaiMode.RichCandidatesConfig,
         personalizationMode: (mode: ConvertRequestOptions.ZenzaiMode.PersonalizationMode, base: EfficientNGram, personal: EfficientNGram)?,
         versionDependentConfig: ConvertRequestOptions.ZenzaiVersionDependentMode,
         dicdataStoreState: DicdataStoreState
@@ -429,6 +430,7 @@ extension Kana2Kanji {
                     convertTargetCursorPosition: zenzInputCursorPosition,
                     candidates: [candidate],
                     requestRichCandidates: requestRichCandidates,
+                    richCandidatesConfig: richCandidatesConfig,
                     prefixConstraint: constraint,
                     personalizationMode: personalizationMode,
                     versionDependentConfig: versionDependentConfig,
@@ -444,9 +446,10 @@ extension Kana2Kanji {
                 )
                 switch nextAction {
                 case .return(let constraint, let alternativeConstraints, let satisfied):
+                    debug("alternative constraints:", alternativeConstraints.map { (String(decoding: $0.prefixConstraint, as: UTF8.self), $0.probabilityRatio) })
                     if requestRichCandidates {
                         // alternativeConstraintsに従い、insertedCandidatesにデータを追加する
-                        for alternativeConstraint in alternativeConstraints.reversed() where alternativeConstraint.probabilityRatio > 0.25 {
+                        for alternativeConstraint in alternativeConstraints.reversed() where alternativeConstraint.probabilityRatio > richCandidatesConfig.minProbabilityRatio {
                             let normalizedAlternativeConstraint = Self.normalizedZenzConstraint(
                                 alternativeConstraint.prefixConstraint,
                                 defaultHasEOS: false,
@@ -461,7 +464,7 @@ extension Kana2Kanji {
                             if let mostLiklyCandidate {
                                 // 0番目は最良候補
                                 insertedCandidates.insert(mostLiklyCandidate, at: 1)
-                            } else if alternativeConstraint.probabilityRatio > 0.5 {
+                            } else if alternativeConstraint.probabilityRatio > richCandidatesConfig.minProbabilityRatioForAdditionalConversion {
                                 // 十分に高い確率の場合、変換器を実際に呼び出して候補を作ってもらう
                                 lattice.resetNodeStates()
                                 let draftResult = self.kana2lattice_all_with_prefix_constraint(

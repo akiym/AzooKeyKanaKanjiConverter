@@ -29,6 +29,7 @@ struct ZenzEvaluationCacheKey: Sendable, Equatable, Hashable {
     var originalCandidateText: String
     var prefixConstraint: Kana2Kanji.PrefixConstraint
     var requestRichCandidates: Bool
+    var richCandidatesConfig: ConvertRequestOptions.ZenzaiMode.RichCandidatesConfig = .init()
     var reusesAddressedPrefix: Bool
     var candidateSegments: [CandidateSegment]
 }
@@ -82,6 +83,7 @@ struct ZenzCandidateEvaluator {
         inputCursorPosition: Int? = nil,
         candidate: Candidate,
         requestRichCandidates: Bool,
+        richCandidatesConfig: ConvertRequestOptions.ZenzaiMode.RichCandidatesConfig,
         prefixConstraint: Kana2Kanji.PrefixConstraint,
         personalizationMode: (mode: ConvertRequestOptions.ZenzaiMode.PersonalizationMode, base: EfficientNGram, personal: EfficientNGram)?,
         versionDependentConfig: ConvertRequestOptions.ZenzaiVersionDependentMode,
@@ -99,6 +101,7 @@ struct ZenzCandidateEvaluator {
                 inputCursorPosition: inputCursorPosition,
                 candidate: candidate,
                 requestRichCandidates: requestRichCandidates,
+                richCandidatesConfig: richCandidatesConfig,
                 prefixConstraint: prefixConstraint,
                 personalizationMode: personalizationMode,
                 versionDependentConfig: versionDependentConfig,
@@ -119,6 +122,7 @@ struct ZenzCandidateEvaluator {
             inputCursorPosition: inputCursorPosition.map { $0 - fixedPrefix.rubyCount },
             candidate: remainingCandidate,
             requestRichCandidates: requestRichCandidates,
+            richCandidatesConfig: richCandidatesConfig,
             prefixConstraint: remainingConstraint,
             personalizationMode: personalizationMode,
             versionDependentConfig: self.appendingLeftSideContext(String(decoding: fixed, as: UTF8.self), to: versionDependentConfig),
@@ -134,6 +138,7 @@ struct ZenzCandidateEvaluator {
         inputCursorPosition: Int? = nil,
         candidate: Candidate,
         requestRichCandidates: Bool,
+        richCandidatesConfig: ConvertRequestOptions.ZenzaiMode.RichCandidatesConfig,
         prefixConstraint: Kana2Kanji.PrefixConstraint,
         personalizationMode: (mode: ConvertRequestOptions.ZenzaiMode.PersonalizationMode, base: EfficientNGram, personal: EfficientNGram)?,
         versionDependentConfig: ConvertRequestOptions.ZenzaiVersionDependentMode,
@@ -171,6 +176,7 @@ struct ZenzCandidateEvaluator {
                 originalCandidateText: candidate.text,
                 prefixConstraint: prefixConstraint,
                 requestRichCandidates: requestRichCandidates,
+                richCandidatesConfig: richCandidatesConfig,
                 reusesAddressedPrefix: reusesAddressedPrefix,
                 candidateSegments: candidate.data.map {
                     .init(
@@ -269,7 +275,7 @@ struct ZenzCandidateEvaluator {
             var logit: Float
         }
 
-        var altTokens = FixedSizeHeap<AlternativeHighProbToken>(size: requestRichCandidates ? 5 : 0)
+        var altTokens = FixedSizeHeap<AlternativeHighProbToken>(size: requestRichCandidates ? richCandidatesConfig.maxAlternativeConstraintCount : 0)
         func evaluateTokenRange(
             _ range: Range<Int>,
             logits: UnsafeMutablePointer<Float>,
@@ -279,7 +285,7 @@ struct ZenzCandidateEvaluator {
                 let tokenID = tokens[i]
                 let startIndex = (i - 1 - logitsStartIndex) * n_vocab
                 let endIndex = startIndex + n_vocab
-                var tokenHeap = FixedSizeHeap<TokenAndLogit>(size: requestRichCandidates ? 3 : 0)
+                var tokenHeap = FixedSizeHeap<TokenAndLogit>(size: requestRichCandidates ? richCandidatesConfig.tokenCandidateCount : 0)
                 let maxItem: TokenAndLogit
 
                 if let (mode, baseLM, personalLM) = personalizationMode, mode.alpha > 0 {

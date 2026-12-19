@@ -215,6 +215,34 @@ public struct ConvertRequestOptions: Sendable {
     }
 
     public struct ZenzaiMode: Sendable, Equatable {
+        /// `requestRichCandidates`が有効な場合のN-Best候補の生成量を制御する設定。
+        ///
+        /// Zenzaiは最良候補の各トークン位置で確率上位のトークンを拾い、それをprefix制約として
+        /// 変換をやり直すことでN-Best候補を生成する。値を緩めると候補は増えるが、
+        /// 制約ごとに追加の変換が走るため変換時間も増える。
+        public struct RichCandidatesConfig: Sendable, Equatable, Hashable {
+            public init(
+                tokenCandidateCount: Int = 3,
+                maxAlternativeConstraintCount: Int = 5,
+                minProbabilityRatio: Float = 0.25,
+                minProbabilityRatioForAdditionalConversion: Float = 0.5
+            ) {
+                self.tokenCandidateCount = tokenCandidateCount
+                self.maxAlternativeConstraintCount = maxAlternativeConstraintCount
+                self.minProbabilityRatio = minProbabilityRatio
+                self.minProbabilityRatioForAdditionalConversion = minProbabilityRatioForAdditionalConversion
+            }
+
+            /// 各トークン位置で確率上位から保持するトークン数。最良トークン自身を含むため、`2`以上で代替候補が生成される。
+            public var tokenCandidateCount: Int
+            /// 1回の評価で保持する代替制約の最大数。
+            public var maxAlternativeConstraintCount: Int
+            /// 代替制約を候補として採用する、最良トークンに対する最小確率比。
+            public var minProbabilityRatio: Float
+            /// 代替制約を満たす候補が既存のドラフトに存在しない場合、追加の変換を行う最小確率比。
+            public var minProbabilityRatioForAdditionalConversion: Float
+        }
+
         public struct PersonalizationMode: Sendable, Equatable {
             public init(baseNgramLanguageModel: String, personalNgramLanguageModel: String, n: Int = 5, d: Double = 0.75, alpha: Float = 0.5) {
                 self.baseNgramLanguageModel = baseNgramLanguageModel
@@ -245,12 +273,14 @@ public struct ConvertRequestOptions: Sendable {
         ///    - requestRichCandidates: when this flag is true, the converter spends more time but generate richer N-Best candidates for candidate list view. Usually this option is not recommended for live conversion.
         ///    - personalizationMode: values for personalization.
         ///    - versionDependentMode: specify zenz model version and its configuration.
-        public static func on(weight: URL, inferenceLimit: Int = 10, requestRichCandidates: Bool = false, personalizationMode: PersonalizationMode?, versionDependentMode: ZenzaiVersionDependentMode = .v3(.init())) -> Self {
+        ///    - richCandidatesConfig: values which control how many N-Best candidates are generated when `requestRichCandidates` is true.
+        public static func on(weight: URL, inferenceLimit: Int = 10, requestRichCandidates: Bool = false, richCandidatesConfig: RichCandidatesConfig = .init(), personalizationMode: PersonalizationMode?, versionDependentMode: ZenzaiVersionDependentMode = .v3(.init())) -> Self {
             ZenzaiMode(
                 enabled: true,
                 weightURL: weight,
                 inferenceLimit: inferenceLimit,
                 requestRichCandidates: requestRichCandidates,
+                richCandidatesConfig: richCandidatesConfig,
                 personalizationMode: personalizationMode,
                 versionDependentMode: versionDependentMode
             )
@@ -259,6 +289,7 @@ public struct ConvertRequestOptions: Sendable {
         var weightURL: URL
         var inferenceLimit: Int
         var requestRichCandidates: Bool
+        var richCandidatesConfig: RichCandidatesConfig = .init()
         var personalizationMode: PersonalizationMode?
         var versionDependentMode: ZenzaiVersionDependentMode
     }
